@@ -7,5 +7,5 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 
 find_package(SDL3 REQUIRED CONFIG)
 
-add_executable(chip8 main.c)
+add_executable(chip8 main.c chip8.c)
 target_link_libraries(chip8 PRIVATE SDL3::SDL3)
