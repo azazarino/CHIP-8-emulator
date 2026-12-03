@@ -1,6 +1,7 @@
 #include "chip8.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 
 void initialize_chip8(Chip8 *chip8) {
     chip8->PC = 0x200; // Program counter starts at 0x200
@@ -66,6 +67,27 @@ void emulate_cycle(Chip8 *chip8) {
             break;
         case 0x2000:
             // Call subroutine at NNN
+            chip8->stack[chip8->SP] = chip8->PC;
+            chip8->SP++;
+            chip8->PC = nnn;
+            break;
+        case 0x3000:
+            // Skip next instruction if VX equals NN
+            if (chip8->V[x] == nn) {
+                chip8->PC += 2;
+            }
+            break;
+        case 0x4000:
+            // Skip next instruction if VX does not equal NN
+            if (chip8->V[x] != nn) {
+                chip8->PC += 2;
+            }
+            break;
+        case 0x5000:
+            // Skip next instruction if VX equals VY
+            if (chip8->V[x] == chip8->V[y]) {
+                chip8->PC += 2;
+            }
             break;
         case 0x6000:
             chip8->V[x] = nn; // Set VX to NN
@@ -73,8 +95,54 @@ void emulate_cycle(Chip8 *chip8) {
         case 0x7000: 
             chip8->V[x] += nn; // Add NN to VX
             break;
+        case 0x8000:{
+            //logical and arithmetic operations between VX and VY
+            switch (n) {
+                case 0x0:
+                    chip8->V[x] = chip8->V[y]; // Set VX to VY
+                    break;
+                case 0x1:
+                    chip8->V[x] |= chip8->V[y]; // Set VX to VX OR VY
+                    break;
+                case 0x2:
+                    chip8->V[x] &= chip8->V[y]; // Set VX to VX AND VY
+                    break;
+                case 0x3:
+                    chip8->V[x] ^= chip8->V[y]; // Set VX to VX XOR VY
+                    break;
+                case 0x4: {
+                    uint16_t sum = chip8->V[x] + chip8->V[y];
+                    chip8->V[0xF] = (sum > 255) ? 1 : 0; // Set VF to 1 if there's a carry
+                    chip8->V[x] = sum & 0xFF; // Store the result in VX
+                    break;
+                }
+                case 0x5:
+                    chip8->V[x] -= chip8->V[y]; // Subtract VY from VX
+                    break;
+                case 0x6:
+                    chip8->V[0xF] = chip8->V[x] & 0x1; // Set VF to the least significant bit of VX
+                    chip8->V[x] >>= 1; // Shift VX right by 1
+                    break;
+                case 0x7:
+                    chip8->V[x] = chip8->V[y] - chip8->V[x]; // Set VX to VY minus VX
+                    break;
+                case 0xE:
+                    chip8->V[0xF] = (chip8->V[x] & 0x80) ? 1 : 0; // Set VF to the most significant bit of VX
+                    chip8->V[x] <<= 1; // Shift VX left by 1
+                    break;
+                default:
+                    printf("Unknown opcode: 0x%04X\n", chip8->opcode);
+                    break;
+            }
+        }
         case 0xA000:
             chip8->I = nnn; // Set I to the address NNN
+            break;
+        case 0xB000:
+            chip8->PC = nnn + chip8->V[0]; // Jump to address NNN plus V0
+            break;
+        case 0xC000:
+            chip8->V[x] = (rand() % 256) & nn; // Set VX to a random number AND NN
             break;
         case 0xD000: {
             // Draw sprite at (VX, VY) with width 8 pixels and height N
@@ -106,7 +174,4 @@ void emulate_cycle(Chip8 *chip8) {
             break;
     }
 
-    // TODO: Implement the actual emulation logic based on the opcode
-    // For now, we'll just print the opcode
-    printf("Executing opcode: 0x%04X\n", chip8->opcode);
 }
