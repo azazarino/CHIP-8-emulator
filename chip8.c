@@ -4,6 +4,27 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define FONTSET_SIZE 80
+
+const unsigned char fontset[FONTSET_SIZE] = {
+	0xF0, 0x90, 0x90, 0x90, 0xF0,		// 0
+	0x20, 0x60, 0x20, 0x20, 0x70,		// 1
+	0xF0, 0x10, 0xF0, 0x80, 0xF0,		// 2
+	0xF0, 0x10, 0xF0, 0x10, 0xF0,		// 3
+	0x90, 0x90, 0xF0, 0x10, 0x10,		// 4
+	0xF0, 0x80, 0xF0, 0x10, 0xF0,		// 5
+	0xF0, 0x80, 0xF0, 0x90, 0xF0,		// 6
+	0xF0, 0x10, 0x20, 0x40, 0x40,		// 7
+	0xF0, 0x90, 0xF0, 0x90, 0xF0,		// 8
+	0xF0, 0x90, 0xF0, 0x10, 0xF0,		// 9
+	0xF0, 0x90, 0xF0, 0x90, 0x90,		// A
+	0xE0, 0x90, 0xE0, 0x90, 0xE0,		// B
+	0xF0, 0x80, 0x80, 0x80, 0xF0,		// C
+	0xE0, 0x90, 0x90, 0x90, 0xE0,		// D
+	0xF0, 0x80, 0xF0, 0x80, 0xF0,		// E
+	0xF0, 0x80, 0xF0, 0x80, 0x80		// F
+};
+
 static int memory_range_is_valid(uint16_t address, size_t length) {
     return address <= CHIP8_MEMORY_SIZE &&
            length <= (size_t)CHIP8_MEMORY_SIZE - address;
@@ -12,6 +33,7 @@ static int memory_range_is_valid(uint16_t address, size_t length) {
 void initialize_chip8(Chip8 *chip8) {
     memset(chip8, 0, sizeof(*chip8));
     chip8->PC = 0x200; // Program counter starts at 0x200
+    memcpy(chip8->memory + 0x50, fontset, FONTSET_SIZE);
 }
 
 int load_program(Chip8 *chip8, const char *filename) {
@@ -264,7 +286,7 @@ void emulate_cycle(Chip8 *chip8) {
                 }
                 case 0x29:
                     // Set I to the location of the sprite for the character in VX
-                    chip8->I = chip8->V[x] * 5; // Each character is 5 bytes long
+                    chip8->I = 0x50 + chip8->V[x] * 5; // Each character is 5 bytes long
                     break;
                 case 0x33:{
                     // Store the binary-coded decimal representation of VX in memory locations I, I+1, and I+2
@@ -309,4 +331,13 @@ void emulate_cycle(Chip8 *chip8) {
             break;
     }
 
+}
+
+void chip8_tick_timers(Chip8 *chip8) {
+    if (chip8->delay_timer > 0) {
+        chip8->delay_timer--;
+    }
+    if (chip8->sound_timer > 0) {
+        chip8->sound_timer--;
+    }
 }

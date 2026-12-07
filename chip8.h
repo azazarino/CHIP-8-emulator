@@ -22,5 +22,6 @@ typedef struct {
 void initialize_chip8(Chip8 *chip8);
 int load_program(Chip8 *chip8, const char *filename);
 void emulate_cycle(Chip8 *chip8);
+void chip8_tick_timers(Chip8 *chip8);
 
 #endif
